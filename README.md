@@ -1,4 +1,4 @@
-# ラジオライブラリ
+# らじらい -ラジオライブラリー-
 
 らじれこで録音したM4Aファイルを、検索・再生するWindows用アプリです。
 録音ファイルは読み取るだけで、移動・改名・タグの書き換えはしません。
@@ -69,6 +69,10 @@ OneDriveなどの「オンラインのみ」のファイルは、スキャン時
 - `core/`: 名前とタグの解析、名寄せ、スキャン、DB（Flaskに依存しない）
 - `api/`: `core`を呼び出してJSONを返す。127.0.0.1だけで待ち受ける
 - `frontend/`: Vue 3 + TypeScript + SCSS。配色は`src/styles/_variables.scss`
+
+## アイコン
+
+アプリが使うのは`assets/icon.ico`です。元の絵は`icon.svg`（40px以上）と`icon-small.svg`（32px以下）です。
 
 ## 開発
 

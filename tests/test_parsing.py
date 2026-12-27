@@ -37,6 +37,7 @@ from core.performers import parse_performers
           "2026-12-25T23:00", False)),
         ("[FMFUJI]Devil ANTHEM(1)", "Devil ANTHEM.の「でびラジ」 202612252300",
          ("FMFUJI", "Devil ANTHEM.の「でびラジ」", "2026-12-25T23:00", False)),
+        ("ラジオ2", "ラジオ2.0 202612252300", ("folder", "ラジオ2.0", "2026-12-25T23:00", False)),
         ("日時なしの番組", "", ("folder", "日時なしの番組", None, False)),
         ("番組_20261399999999", "", ("folder", "番組", None, False)),
     ],

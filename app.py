@@ -1,6 +1,7 @@
-"""らじらいの起動用ファイル。"""
+"""ラジオライブラリの起動用ファイル。"""
 
 import argparse
+import ctypes
 import sys
 from contextlib import closing
 from pathlib import Path
@@ -14,7 +15,8 @@ from core.db import connect
 from core.scan_job import ScanJob
 from core.settings import SettingsStore, data_dir
 
-_TITLE = "らじらい-ラジオライブラリー-"
+_TITLE = "らじらい -ラジオライブラリー-"
+_ICON_PATH = Path(__file__).parent / "assets" / "icon.ico"
 _DEV_API_PORT = 5000
 _DEV_URL = "http://localhost:5173"
 _STATIC_DIR = Path(__file__).parent / "frontend" / "dist"
@@ -31,8 +33,7 @@ class _WindowApi:
         """
         import webview
 
-        selected = webview.windows[0].create_file_dialog(
-            webview.FileDialog.FOLDER)
+        selected = webview.windows[0].create_file_dialog(webview.FileDialog.FOLDER)
         return selected[0] if selected else None
 
 
@@ -48,8 +49,7 @@ def main() -> None:
         pass  # 画面が開く前に、表の作成を済ませる
 
     context = AppContext(
-        db_path, SettingsStore(
-            home / "settings.json"), ScanJob(db_path), _STATIC_DIR
+        db_path, SettingsStore(home / "settings.json"), ScanJob(db_path), _STATIC_DIR
     )
     # 通常は空いているポートを自動で選び、他のアプリとの衝突を避ける
     port = _DEV_API_PORT if args.dev or args.no_window else 0
@@ -74,10 +74,8 @@ def _parse_args() -> argparse.Namespace:
         起動オプション
     """
     parser = argparse.ArgumentParser(description=_TITLE)
-    parser.add_argument("--dev", action="store_true",
-                        help="Viteの開発サーバーの画面を表示する")
-    parser.add_argument("--no-window", action="store_true",
-                        help="画面を開かずAPIだけ動かす")
+    parser.add_argument("--dev", action="store_true", help="Viteの開発サーバーの画面を表示する")
+    parser.add_argument("--no-window", action="store_true", help="画面を開かずAPIだけ動かす")
     parser.add_argument("--no-scan", action="store_true", help="起動時のスキャンを行わない")
     return parser.parse_args()
 
@@ -89,8 +87,7 @@ def _setup_logging(home: Path) -> None:
         home: ログファイルを置くフォルダ
     """
     logger.remove()
-    logger.add(home / "app.log", rotation="1 MB",
-               retention=3, encoding="utf-8")
+    logger.add(home / "app.log", rotation="1 MB", retention=3, encoding="utf-8")
     # start.batから起動すると、コンソールがなくstderrがNoneになる
     if sys.stderr:
         logger.add(sys.stderr)
@@ -107,11 +104,21 @@ def _open_window(server: BaseWSGIServer, url: str, debug: bool) -> None:
     # --no-windowのときはpywebviewがなくても動くように、ここで読み込む
     import webview
 
+    _separate_from_python_on_taskbar()
     Thread(target=server.serve_forever, name="api", daemon=True).start()
     webview.create_window(
         _TITLE, url, js_api=_WindowApi(), width=1280, height=800, min_size=(900, 600)
     )
-    webview.start(debug=debug)
+    webview.start(debug=debug, icon=str(_ICON_PATH))
+
+
+def _separate_from_python_on_taskbar() -> None:
+    """タスクバーで、Pythonではなく独立したアプリとして扱われるようにする。
+
+    指定しないとpythonw.exeの仲間とみなされ、Pythonのアイコンが表示される。
+    """
+    if sys.platform == "win32":
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("radio-library")
 
 
 if __name__ == "__main__":

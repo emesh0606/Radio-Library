@@ -14,7 +14,8 @@ _FILE_NAME = re.compile(
 )
 _LEADING_STATION = re.compile(r"^\[(?P<station>[^\]]+)\](?P<program>.+)$")
 _TITLE_STAMP = re.compile(r"^(?P<program>.*?)[\s_]*(?P<stamp>\d{14}|\d{12})$")
-_COPY_NUMBER = re.compile(r"[\s_]*\(?\d+\)?$")
+# カッコ付きだけを対象にする。「ラジオ2.0」の「2」まで消さないため
+_COPY_NUMBER = re.compile(r"\s*\(\d+\)$")
 _TIMEFREE = re.compile(r"\s*[(（]TimeFree[)）]\s*", re.IGNORECASE)
 
 
