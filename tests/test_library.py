@@ -224,3 +224,75 @@ def test_added_performer_is_kept_after_scan(
     client.post(f"{url}/remove", json={"personId": _added()["SKE48"]}, headers=_WRITE)
     assert list(_added()) == ["いとうももか", "山田花子"]
     assert client.post(url, json={"name": " "}, headers=_WRITE).status_code == 400
+
+
+def test_missing_can_be_forgotten(
+    radio: Path, scan: Callable[[], ScanResult], client: FlaskClient
+) -> None:
+    """見つからない録音だけを、履歴や追加した出演者ごと消せること。"""
+    gone = _make(radio / "A_20261224010000.m4a", "伊藤百花", 500)
+    kept = _make(radio / "A_20261217010000.m4a", "苺ひな", 600)
+    scan()
+    ids = [r["id"] for r in _list(client)]
+    for recording_id in ids:
+        url = f"/api/recordings/{recording_id}"
+        client.post(f"{url}/guests", json={"name": "山田花子"}, headers=_WRITE)
+        client.put(f"{url}/playback", json={"position": 42}, headers=_WRITE)
+    gone.unlink()
+    assert scan().missing == 1
+
+    url = "/api/problems/missing/forget"
+    assert client.post(url, json={"ids": ids}, headers=_WRITE).status_code == 200
+    assert client.get("/api/problems").json["missing"] == []
+    assert [r["position"] for r in _list(client)] == [42]
+    assert kept.exists()
+    assert scan().missing == 0
+
+
+def test_credit_can_be_corrected(
+    radio: Path, scan: Callable[[], ScanResult], client: FlaskClient
+) -> None:
+    """区切り方の手直しが、同じ表記の今後の録音にも効き、元に戻せること。"""
+    _make(radio / "A_20261224010000.m4a", "ゲスト：苺ひな 小関舞", 500)
+    scan()
+
+    def _names() -> list[list[str]]:
+        return [[p["name"] for p in r["performers"]] for r in _list(client)]
+
+    assert _names() == [["苺ひな 小関舞"]]
+    recording_id = _list(client)[0]["id"]
+    client.put(f"/api/recordings/{recording_id}/playback", json={"position": 42}, headers=_WRITE)
+
+    text = client.get("/api/credits").json["credits"][0]["text"]
+    assert text == "苺ひな 小関舞"
+    body = {"text": text, "names": "苺ひな、小関舞"}
+    assert client.put("/api/credits", json=body, headers=_WRITE).status_code == 200
+    assert _names() == [["苺ひな", "小関舞"]]
+
+    _make(radio / "A_20261231010000.m4a", "苺ひな 小関舞", 600)
+    scan()
+    assert _names() == [["苺ひな", "小関舞"]] * 2
+    entry = client.get("/api/credits").json["credits"][0]
+    assert (entry["count"], entry["corrected"]) == (2, True)
+
+    client.post("/api/credits/reset", json={"text": text}, headers=_WRITE)
+    assert _names() == [["苺ひな 小関舞"]] * 2
+    assert sorted(r["position"] for r in _list(client)) == [0, 42]
+    empty = {"text": text, "names": "、"}
+    assert client.put("/api/credits", json=empty, headers=_WRITE).status_code == 400
+
+
+def test_previous_version_is_read_again(
+    tmp_path: Path, radio: Path, scan: Callable[[], ScanResult], client: FlaskClient
+) -> None:
+    """原文を保存していない版のDBでも、出演者を失わずに自動で読み直すこと。"""
+    _make(radio / "A_20261224010000.m4a", "伊藤百花 花田藍衣")
+    scan()
+    connection = connect(tmp_path / "db.sqlite3")
+    connection.execute("DROP TABLE artist_tags")
+    connection.commit()
+    connection.close()
+    assert len(_list(client)[0]["performers"]) == 2
+    assert scan().updated == 1
+    assert scan().unchanged == 1
+    assert len(_list(client)[0]["performers"]) == 2

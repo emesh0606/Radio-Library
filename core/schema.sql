@@ -32,6 +32,19 @@ CREATE TABLE IF NOT EXISTS aliases (
 CREATE INDEX IF NOT EXISTS idx_aliases_key ON aliases (match_key);
 CREATE INDEX IF NOT EXISTS idx_aliases_person ON aliases (person_id);
 
+-- 出演者欄の原文（JSONの配列）。行がない録音は、次のスキャンで読み直す。
+CREATE TABLE IF NOT EXISTS artist_tags (
+    recording_id  INTEGER PRIMARY KEY REFERENCES recordings (id),
+    artists       TEXT NOT NULL
+);
+
+-- 画面で直した区切り方。同じ表記なら、今後の録音にも使う。
+CREATE TABLE IF NOT EXISTS corrections (
+    credit  TEXT PRIMARY KEY,
+    names   TEXT NOT NULL  -- 正しい名前（JSONの配列）
+);
+
+-- artist_tagsとcorrectionsから作り直す、録音ごとの出演者。
 CREATE TABLE IF NOT EXISTS appearances (
     recording_id  INTEGER NOT NULL REFERENCES recordings (id),
     position      INTEGER NOT NULL,

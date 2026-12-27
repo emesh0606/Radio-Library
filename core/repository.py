@@ -5,7 +5,7 @@ import sqlite3
 from pathlib import Path
 
 from core.audio_file import AudioInfo
-from core.people import PeopleRepository
+from core.credits import CreditRepository
 from core.text import to_key
 
 
@@ -18,7 +18,7 @@ class ScanRepository:
             connection: DB接続
         """
         self._connection = connection
-        self._people = PeopleRepository(connection)
+        self._credits = CreditRepository(connection)
 
     def load_known(self) -> dict[str, sqlite3.Row]:
         """登録済みのファイルを、パスから引けるようにして返す。
@@ -27,7 +27,11 @@ class ScanRepository:
             path_keyをキーにした登録内容
         """
         rows = self._connection.execute(
-            "SELECT id, path, size, mtime_ns, fingerprint, file_state FROM recordings"
+            """
+            SELECT id, path, size, mtime_ns, fingerprint, file_state,
+                   t.recording_id IS NOT NULL AS has_artists
+            FROM recordings r LEFT JOIN artist_tags t ON t.recording_id = r.id
+            """
         )
         return {path_key(row["path"]): row for row in rows}
 
@@ -72,7 +76,7 @@ class ScanRepository:
             }
         saved_id = self._upsert(recording_id, values)
         if info:
-            self._people.save_appearances(saved_id, info.performers)
+            self._credits.save_artists(saved_id, info.artists)
 
     def mark_missing(self, recording_ids: list[int]) -> None:
         """見つからなくなったファイルに印を付ける。
@@ -84,6 +88,10 @@ class ScanRepository:
             "UPDATE recordings SET file_state = 'missing' WHERE id = ?",
             [(recording_id,) for recording_id in recording_ids],
         )
+
+    def rebuild_performers(self) -> None:
+        """保存した原文から、全録音の出演者を作り直す。"""
+        self._credits.rebuild()
 
     def commit(self) -> None:
         """ここまでの変更を確定する。"""

@@ -160,6 +160,25 @@ class LibraryRepository:
             "missing": [dict(row) for row in others if row["file_state"] == "missing"],
         }
 
+    def forget_missing(self, recording_ids: list[int]) -> None:
+        """見つからなくなった録音の登録を、聴取履歴ごと消す。
+
+        Args:
+            recording_ids: 録音のid。ファイルが残っている録音のidは無視する
+        """
+        for recording_id in recording_ids:
+            row = self._connection.execute(
+                "SELECT 1 FROM recordings WHERE id = ? AND file_state = 'missing'", (recording_id,)
+            ).fetchone()
+            if row is None:
+                continue
+            # 録音を参照している表から先に消さないと、外部キーの制約でエラーになる
+            for table in ("appearances", "artist_tags", "guests", "playback"):
+                self._connection.execute(
+                    f"DELETE FROM {table} WHERE recording_id = ?", (recording_id,)
+                )
+            self._connection.execute("DELETE FROM recordings WHERE id = ?", (recording_id,))
+
     def _performers_by_recording(self) -> dict[int, list[dict]]:
         """録音ごとの出演者を返す。
 

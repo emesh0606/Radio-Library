@@ -45,12 +45,15 @@ class Indexer:
         """
         self._repository = repository
 
-    def scan(self, roots: list[str], progress: Callable[[int, int], None]) -> ScanResult:
+    def scan(
+        self, roots: list[str], progress: Callable[[int, int], None], reread: bool = False
+    ) -> ScanResult:
         """対象フォルダをまとめてスキャンする。
 
         Args:
             roots: 対象フォルダ
             progress: （処理済み件数, 全件数）を受け取る関数
+            reread: Trueなら、変更のないファイルも読み直す
 
         Returns:
             件数のまとめ
@@ -62,11 +65,12 @@ class Indexer:
         result.total = len(paths)
 
         for number, (key, path) in enumerate(paths.items(), start=1):
-            self._scan_one(path, known.get(key), vanished, result)
+            self._scan_one(path, known.get(key), vanished, result, reread)
             if number % _COMMIT_INTERVAL == 0:
                 self._repository.commit()
             progress(number, result.total)
 
+        self._repository.rebuild_performers()
         self._repository.mark_missing([row["id"] for row in vanished])
         self._repository.commit()
         result.missing = len(vanished)
@@ -78,6 +82,7 @@ class Indexer:
         known: sqlite3.Row | None,
         vanished: list[sqlite3.Row],
         result: ScanResult,
+        reread: bool,
     ) -> None:
         """1ファイルを処理する。
 
@@ -86,10 +91,11 @@ class Indexer:
             known: 同じパスの登録内容。なければNone
             vanished: 今回見つからなかった登録。移動と分かれば取り除く
             result: 件数の加算先
+            reread: Trueなら、変更がなくても読み直す
         """
         try:
             stat = path.stat()
-            if known and _is_unchanged(known, stat):
+            if known and not reread and _is_unchanged(known, stat):
                 # 読めないままのファイルを「変更なし」と数えると、問題を見落とす
                 if known["file_state"] == "error":
                     result.errors += 1
@@ -185,6 +191,8 @@ def _is_unchanged(known: sqlite3.Row, stat: os.stat_result) -> bool:
     """
     return (
         known["file_state"] != "missing"
+        # 読めなかったファイルには原文がないので、それだけを理由に毎回読み直さない
+        and (known["has_artists"] or known["file_state"] == "error")
         and known["size"] == stat.st_size
         and known["mtime_ns"] == stat.st_mtime_ns
     )

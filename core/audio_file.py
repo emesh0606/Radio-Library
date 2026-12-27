@@ -7,7 +7,6 @@ from pathlib import Path
 from mutagen.mp4 import MP4
 
 from core.naming import RecordingName, parse_name
-from core.performers import Performer, parse_performers
 
 _CHUNK_SIZE = 1024 * 1024
 
@@ -17,7 +16,7 @@ class AudioInfo:
     """1つの録音ファイルから読み取った内容。"""
 
     name: RecordingName
-    performers: list[Performer]
+    artists: list[str]  # 出演者欄の原文
     duration: float
 
 
@@ -28,7 +27,7 @@ def read_audio(path: Path) -> AudioInfo:
         path: M4Aファイルのパス
 
     Returns:
-        番組情報・出演者・長さ
+        番組情報・出演者欄の原文・長さ
 
     Raises:
         mutagen.MutagenError: M4Aとして読めない場合
@@ -42,7 +41,7 @@ def read_audio(path: Path) -> AudioInfo:
         folder=path.parent.name,
     )
     artists = [str(value) for value in tags.get("\xa9ART", [])]
-    return AudioInfo(name, parse_performers(artists), float(audio.info.length))
+    return AudioInfo(name, artists, float(audio.info.length))
 
 
 def make_fingerprint(path: Path, size: int) -> str:

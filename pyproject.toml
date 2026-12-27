@@ -1,6 +1,6 @@
 [project]
 name = "radio-library"
-version = "0.2.1"
+version = "0.3.0"
 description = "らじれこで録音したラジオを検索・再生するデスクトップアプリ"
 # pywebviewがWindowsで使うpythonnetの対応範囲に合わせ、上限を設けている
 requires-python = ">=3.11,<3.14"

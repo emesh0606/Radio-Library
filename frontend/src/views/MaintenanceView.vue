@@ -25,6 +25,17 @@ function reveal(id: number): void {
   void runWithNotice(() => api.post(`/recordings/${id}/reveal`))
 }
 
+async function forget(ids: number[]): Promise<void> {
+  await runWithNotice(() => api.post('/problems/missing/forget', { ids }))
+  await load()
+}
+
+/** 件数が多いと元に戻せない影響も大きいので、まとめて消すときだけ確認する。 */
+function forgetAll(): void {
+  const ids = problems.value?.missing.map((file) => file.id) ?? []
+  if (window.confirm(`${ids.length}件の登録と聴取履歴を消します。元に戻せません。`)) void forget(ids)
+}
+
 onMounted(load)
 watch(() => scanStatus.value?.revision, load)
 </script>
@@ -55,9 +66,13 @@ watch(() => scanStatus.value?.revision, load)
     </section>
     <section class="card block">
       <h3>見つからなくなったファイル（{{ problems.missing.length }}件）</h3>
-      <p class="help">聴取履歴は残しています。ファイルを戻して再スキャンすると、一覧に復帰します。</p>
+      <p class="help">
+        ファイルを戻して再スキャンすると、聴取履歴ごと一覧に復帰します。もう戻さないものは、ここから消せます。
+      </p>
+      <button v-if="problems.missing.length > 1" @click="forgetAll">すべて消す</button>
       <div v-for="file in problems.missing" :key="file.id" class="file">
         <span>{{ file.path }}</span>
+        <button @click="forget([file.id])">消す</button>
       </div>
     </section>
   </template>

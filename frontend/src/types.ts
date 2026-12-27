@@ -35,6 +35,17 @@ export interface Person {
   aliases: { raw: string; count: number }[]
 }
 
+/** 出演者欄の一部分と、今の分け方。 */
+export interface Credit {
+  text: string
+  names: string[]
+  /** 手で直してあるか。 */
+  corrected: boolean
+  /** 1人か複数人かを、推測で決めているか。 */
+  ambiguous: boolean
+  count: number
+}
+
 export interface ScanResult {
   total: number
   added: number

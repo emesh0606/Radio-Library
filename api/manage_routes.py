@@ -2,10 +2,11 @@
 
 from pathlib import Path
 
-from flask import Blueprint, Response, abort, jsonify
+from flask import Blueprint, Response, abort, jsonify, request
 
 from api import AppContext
 from api.helpers import open_db, read_field, read_list
+from core.credits import CreditRepository
 from core.library import LibraryRepository
 from core.people import PeopleRepository
 
@@ -66,6 +67,28 @@ def _add_people_routes(routes: Blueprint, context: AppContext) -> None:
             PeopleRepository(connection).update_person(person_id, name, hidden)
         return jsonify(ok=True)
 
+    @routes.get("/credits")
+    def list_credits() -> Response:
+        """出演者欄の元の表記と、今の分け方を返す。"""
+        with open_db(context.db_path) as connection:
+            return jsonify(credits=CreditRepository(connection).list_credits())
+
+    @routes.put("/credits")
+    def correct_credit() -> Response:
+        """区切り方を手で直す。"""
+        with open_db(context.db_path) as connection:
+            credits = CreditRepository(connection)
+            if not credits.correct(read_field("text", str), read_field("names", str)):
+                abort(400, "名前を入力してください")
+        return jsonify(ok=True)
+
+    @routes.post("/credits/reset")
+    def reset_credit() -> Response:
+        """手直しを取り消し、自動の区切りに戻す。"""
+        with open_db(context.db_path) as connection:
+            CreditRepository(connection).reset(read_field("text", str))
+        return jsonify(ok=True)
+
 
 def _add_scan_routes(routes: Blueprint, context: AppContext) -> None:
     """設定・スキャン・メンテナンスのAPIを登録する。
@@ -81,6 +104,16 @@ def _add_scan_routes(routes: Blueprint, context: AppContext) -> None:
         with open_db(context.db_path) as connection:
             return jsonify(LibraryRepository(connection).list_problems())
 
+    @routes.post("/problems/missing/forget")
+    def forget_missing() -> Response:
+        """見つからなくなった録音の登録を消す。"""
+        # スキャンは開始時の一覧をもとに動くため、途中で行を消すと食い違う
+        if context.scan_job.status()["running"]:
+            abort(409, "スキャンが終わってから、もう一度押してください")
+        with open_db(context.db_path) as connection:
+            LibraryRepository(connection).forget_missing(read_list("ids", int))
+        return jsonify(ok=True)
+
     @routes.get("/scan")
     def scan_status() -> Response:
         """スキャンの進み具合を返す。"""
@@ -88,11 +121,12 @@ def _add_scan_routes(routes: Blueprint, context: AppContext) -> None:
 
     @routes.post("/scan")
     def start_scan() -> Response:
-        """スキャンを始める。"""
+        """スキャンを始める。rereadがtrueなら、変更のないファイルも読み直す。"""
         roots = context.settings.load_roots()
         if not roots:
             abort(400, "先に設定画面で対象フォルダを選んでください")
-        context.scan_job.start(roots)
+        body = request.get_json(silent=True) or {}
+        context.scan_job.start(roots, reread=body.get("reread") is True)
         return jsonify(context.scan_job.status())
 
     @routes.get("/settings")

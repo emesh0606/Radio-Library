@@ -9,8 +9,9 @@ import { runWithNotice } from './useNotice'
 export const scanStatus = ref<ScanStatus | null>(null)
 let _isWatching = false
 
-export async function startScan(): Promise<void> {
-  if (await runWithNotice(() => api.post('/scan'))) await watchScan()
+/** rereadをtrueにすると、変更のないファイルも読み直す。 */
+export async function startScan(reread = false): Promise<void> {
+  if (await runWithNotice(() => api.post('/scan', { reread }))) await watchScan()
 }
 
 /** スキャンが終わるまで、0.5秒ごとに状態を確認する。 */

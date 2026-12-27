@@ -42,7 +42,7 @@ const scanMessage = computed(() => {
     </button>
     <div class="sidebar__scan">
       <p>{{ scanMessage }}</p>
-      <button class="sidebar__scan-button" :disabled="scanStatus?.running" @click="startScan">
+      <button class="sidebar__scan-button" :disabled="scanStatus?.running" @click="startScan()">
         再スキャン
       </button>
     </div>

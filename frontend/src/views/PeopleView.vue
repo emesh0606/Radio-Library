@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
+import CreditTable from '../components/CreditTable.vue'
 import { clearFilters, filterBy, loadLibrary } from '../composables/useLibrary'
 import { runWithNotice } from '../composables/useNotice'
 import { toKey } from '../format'
@@ -8,6 +9,7 @@ import type { Person } from '../types'
 
 const emit = defineEmits<{ show: [] }>()
 
+const tab = ref<'people' | 'credits'>('people')
 const people = ref<Person[]>([])
 const keyword = ref('')
 const checked = ref<number[]>([])
@@ -47,6 +49,18 @@ function update(person: Person, changes: Partial<Pick<Person, 'name' | 'hidden'>
   return save(() => api.put(`/people/${person.id}`, { name, hidden }))
 }
 
+/** 区切り方を直すと人物も増減するため、戻ってきたときに読み直す。 */
+function showPeople(): void {
+  tab.value = 'people'
+  void runWithNotice(load)
+}
+
+/** 名前がくっついている人物から、その表記の手直しへ移る。 */
+function showCredits(raw: string): void {
+  tab.value = 'credits'
+  keyword.value = raw
+}
+
 function showRecordings(person: Person): void {
   clearFilters()
   filterBy('person', String(person.id))
@@ -58,13 +72,25 @@ onMounted(() => runWithNotice(load))
 
 <template>
   <h2>出演者の名寄せ</h2>
+  <div class="tabs">
+    <button :class="{ primary: tab === 'people' }" :aria-pressed="tab === 'people'" @click="showPeople">
+      人物
+    </button>
+    <button :class="{ primary: tab === 'credits' }" :aria-pressed="tab === 'credits'" @click="tab = 'credits'">
+      区切り方
+    </button>
+  </div>
   <section class="card">
-    <p class="help">
+    <p v-if="tab === 'credits'" class="help">
+      1人か複数人かを推測で分けた表記です。違っていたら、名前を「、」で区切って直してください。
+      同じ表記なら、今後の録音にも反映します。ここにない表記は、名前で探すと出てきます。
+    </p>
+    <p v-else class="help">
       空白や全角・半角、カッコの違いは自動でまとめています。愛称や旧字体などは、同じ人を選んでまとめてください。
       「声優」のような出演者ではない語は、「タグに出す」のチェックを外すと表示されなくなります。
     </p>
     <input v-model="keyword" type="search" placeholder="名前で探す" aria-label="名前で探す" />
-    <div v-if="selected.length" class="merge">
+    <div v-if="tab === 'people' && selected.length" class="merge">
       <template v-if="selected.length === 1">「{{ selected[0]?.name }}」と同じ人を、続けて選んでください。</template>
       <template v-else>
         残す名前を選ぶとまとまります:
@@ -74,7 +100,8 @@ onMounted(() => runWithNotice(load))
     </div>
   </section>
 
-  <table class="table people">
+  <CreditTable v-if="tab === 'credits'" :keyword="keyword" />
+  <table v-else class="table people">
     <thead>
       <tr><th></th><th>表示名</th><th>録音内の表記</th><th>タグに出す</th><th></th></tr>
     </thead>
@@ -99,6 +126,9 @@ onMounted(() => runWithNotice(load))
             >
               別人として分ける
             </button>
+            <button class="link" title="複数人がくっついているときなどに使います" @click="showCredits(a.raw)">
+              区切りを直す
+            </button>
           </div>
         </td>
         <td>
@@ -118,6 +148,12 @@ onMounted(() => runWithNotice(load))
 <style lang="scss" scoped>
 @use '../styles/variables' as *;
 
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 .merge {
   display: flex;
   flex-wrap: wrap;
@@ -132,6 +168,10 @@ onMounted(() => runWithNotice(load))
   th:first-child {
     width: 36px;
   }
+}
+
+.alias .link {
+  margin-left: 6px;
 }
 
 .alias {

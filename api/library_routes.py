@@ -11,7 +11,7 @@ from api import AppContext
 from api.helpers import open_db, read_field, read_list
 from core.library import LibraryRepository
 from core.people import PeopleRepository
-from core.performers import parse_performers
+from core.performers import split_typed_names, to_performers
 
 
 def create_library_routes(context: AppContext) -> Blueprint:
@@ -72,7 +72,7 @@ def create_library_routes(context: AppContext) -> Blueprint:
     @routes.post("/recordings/<int:recording_id>/guests")
     def add_guests(recording_id: int) -> Response:
         """ゲストを追加する。複数人をまとめて入力することもできる。"""
-        performers = parse_performers([read_field("name", str)])
+        performers = to_performers(split_typed_names(read_field("name", str)))
         if not performers:
             abort(400, "名前を入力してください")
         with open_db(context.db_path) as connection:

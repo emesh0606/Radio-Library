@@ -56,6 +56,11 @@ button {
     border-color: $color-sidebar;
     background: $color-sidebar;
     color: #fff;
+
+    // 共通のマウスオーバー色は薄く、白い文字が読めなくなるため
+    &:hover:not(:disabled) {
+      background: $color-sidebar-active;
+    }
   }
 
   &.link {

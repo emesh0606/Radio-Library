@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { api } from '../api'
 import { runWithNotice, showNotice } from '../composables/useNotice'
-import { startScan } from '../composables/useScan'
+import { scanStatus, startScan } from '../composables/useScan'
 
 /** pywebviewが画面に用意する、フォルダ選択の機能。 */
 interface PywebviewWindow extends Window {
@@ -55,9 +55,20 @@ onMounted(() =>
       <button :disabled="!typedPath.trim()">追加</button>
     </form>
   </section>
+  <section class="card reread">
+    <h3>全件を読み直す</h3>
+    <p class="help">
+      番組名や出演者がおかしいときに、変更のないファイルも含めて読み直します。再生位置・視聴状態・名寄せ・追加した出演者は残ります。
+    </p>
+    <button :disabled="!roots.length || scanStatus?.running" @click="startScan(true)">全件を読み直す</button>
+  </section>
 </template>
 
 <style lang="scss" scoped>
+.reread {
+  margin-top: 16px;
+}
+
 .row {
   display: flex;
   gap: 10px;

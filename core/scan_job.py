@@ -25,11 +25,12 @@ class ScanJob:
             "running": False, "done": 0, "total": 0, "result": None, "error": "", "revision": 0,
         }
 
-    def start(self, roots: list[str]) -> bool:
+    def start(self, roots: list[str], reread: bool = False) -> bool:
         """スキャンを始める。
 
         Args:
             roots: 対象フォルダ
+            reread: Trueなら、変更のないファイルも読み直す
 
         Returns:
             始めたらTrue。すでに実行中ならFalse
@@ -38,7 +39,7 @@ class ScanJob:
             if self._state["running"]:
                 return False
             self._state |= {"running": True, "done": 0, "total": 0, "error": ""}
-        Thread(target=self._run, args=(roots,), name="scan", daemon=True).start()
+        Thread(target=self._run, args=(roots, reread), name="scan", daemon=True).start()
         return True
 
     def status(self) -> dict:
@@ -46,17 +47,19 @@ class ScanJob:
         with self._lock:
             return dict(self._state)
 
-    def _run(self, roots: list[str]) -> None:
+    def _run(self, roots: list[str], reread: bool) -> None:
         """別スレッドでスキャンを行う。
 
         Args:
             roots: 対象フォルダ
+            reread: Trueなら、変更のないファイルも読み直す
         """
         changes: dict = {}
         try:
             # SQLiteの接続はスレッドをまたげないため、ここで開く
             with closing(connect(self._db_path)) as connection:
-                result = Indexer(ScanRepository(connection)).scan(roots, self._on_progress)
+                indexer = Indexer(ScanRepository(connection))
+                result = indexer.scan(roots, self._on_progress, reread)
             logger.info("スキャン完了: {}", result)
             changes = {"result": result.to_dict()}
         except Exception as error:
