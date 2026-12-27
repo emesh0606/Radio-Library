@@ -1,0 +1,137 @@
+// 複数の画面で共通に使う見た目。
+@use './variables' as *;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: $color-background;
+  color: $color-text;
+  font: 14px/1.5  "LINE Seed JP", 'BIZ UDPGothic', 'Yu Gothic UI', Meiryo, 'Noto Sans CJK JP', sans-serif;
+}
+
+h2 { margin: 0 0 16px; font-size: 20px; }
+h3 { margin: 0 0 8px; font-size: 15px; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button,
+select,
+input:not([type='checkbox'], [type='range']) {
+  padding: 6px 12px;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  background: $color-surface;
+  color: $color-text;
+}
+
+select,
+input:not([type='checkbox'], [type='range']) {
+  width: 100%;
+  min-width: 0;
+}
+
+button {
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: $color-background;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  &.primary {
+    border-color: $color-sidebar;
+    background: $color-sidebar;
+    color: #fff;
+  }
+
+  &.link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $color-accent;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+:focus-visible {
+  outline: 2px solid $color-accent;
+  outline-offset: 1px;
+}
+
+.card {
+  padding: 16px;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  background: $color-surface;
+}
+
+.help {
+  margin: 0 0 12px;
+  color: $color-muted;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: $color-surface;
+
+  th {
+    color: $color-muted;
+    font-size: 12px;
+    font-weight: 400;
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding: 8px 10px;
+    border-bottom: 1px solid $color-border;
+  }
+}
+
+.tag,
+button.tag {
+  padding: 1px 8px;
+  border: 1px solid $color-border;
+  border-radius: 4px;
+  background: $color-background;
+  color: $color-text;
+  font-size: 12px;
+
+  &--station {
+    border-color: $color-sidebar-active;
+    background: $color-sidebar-active;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: $color-sidebar;
+    }
+  }
+
+  &--person {
+    background: $color-surface;
+  }
+
+  &--add {
+    border-style: dashed;
+    background: transparent;
+    color: $color-muted;
+  }
+}

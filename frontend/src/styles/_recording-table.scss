@@ -1,0 +1,138 @@
+// 録音一覧の見た目。RecordingTable.vueが長くなるため分けている。
+@use './variables' as *;
+
+.toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 34px;
+  margin: 16px 0 8px;
+
+  &__count {
+    font-size: 16px;
+  }
+
+  &__hint {
+    margin-left: auto;
+    color: $color-muted;
+    font-size: 12px;
+  }
+}
+
+.empty {
+  color: $color-muted;
+}
+
+.table {
+  table-layout: fixed;
+
+  td {
+    vertical-align: middle;
+  }
+
+  .is-current td {
+    background: $color-accent-light;
+  }
+}
+
+.col-check { width: 36px; }
+.col-play { width: 52px; }
+.col-date { width: 170px; }
+.col-time { width: 80px; text-align: right; }
+.col-status { width: 100px; }
+
+.play {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  color: $color-accent;
+  font-size: 12px;
+}
+
+.date {
+  font-variant-numeric: tabular-nums;
+
+  small {
+    display: block;
+    color: $color-muted;
+  }
+}
+
+.time {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.program {
+  font-size: 15px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+// 名前と✕を、1つのタグに見えるようにつなげる
+.guest {
+  display: inline-flex;
+
+  .tag:not(:last-child) {
+    border-radius: 4px 0 0 4px;
+  }
+
+  .guest__remove {
+    border-left: 0;
+    border-radius: 0 4px 4px 0;
+    background: $color-surface;
+    color: $color-muted;
+
+    &:hover {
+      background: $color-danger;
+      color: #fff;
+    }
+  }
+}
+
+.status {
+  padding: 2px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+
+  &--unheard {
+    border-color: $color-accent;
+    background: $color-accent;
+    color: #fff;
+  }
+
+  &--partial {
+    border-color: $color-accent;
+    color: $color-accent;
+  }
+
+  &--heard {
+    color: $color-muted;
+  }
+}
+
+.progress {
+  width: 64px;
+  height: 3px;
+  margin-top: 5px;
+  background: $color-border;
+
+  i {
+    display: block;
+    height: 100%;
+    background: $color-accent;
+  }
+}
+
+.more {
+  display: block;
+  margin: 16px auto;
+}
