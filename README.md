@@ -78,6 +78,12 @@ OneDriveなどの「オンラインのみ」のファイルは、スキャン時
 - `api/`: `core`を呼び出してJSONを返す。127.0.0.1だけで待ち受ける
 - `frontend/`: Vue 3 + TypeScript + SCSS。配色は`src/styles/_variables.scss`
 
+## exeにする
+
+`build.bat`をダブルクリックすると、`dist\rajirai\`に`rajirai.exe`ができます。
+使うときは`rajirai`フォルダごと移してください（exe単体では動きません）。
+設定は`radio-library.spec`にあります。コードを直したら、作り直しが必要です。
+
 ## アイコン
 
 アプリが使うのは`assets/icon.ico`です。元の絵は`icon.svg`（40px以上）と`icon-small.svg`（32px以下）です。
